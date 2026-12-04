@@ -1,0 +1,29 @@
+Hi, my name is Florian Heller, and I’d like to present work I’ve done together with Kashyap Todi and Kris Luyten on surveying the field of wearable displays and categorizing it into an interactive design space. 
+
+
+While working on an idea for wearable displays, we noticed the diversity of the field. We see devices and concepts from research, the maker community, along with commercial products. The displays can be integrated into clothing, accessories, or applied directly on the skin, and finally, they can convey information through various modalities. 
+
+To narrow down the breadth of our survey to something manageable, we deliberately limited its scope to light-based displays that are to be worn on the body. This means that we do not cover shape changing or thermal displays. We searched for wearable displays on the ACM Digital Library, DBLP, and Instructables, sorted out papers that did not fit the scope of the study and added projects that fit, e.g., commercial products. In the end we had 129 displays classified. 
+
+In the following, I will go over the different dimensions we used for classification and illustrate the diversity with examples we found. The detailed references to these projects can be found in the paper.
+The first element to differentiate between the various projects is the location the display is to be placed on the body.
+
+The displays also vary in the technology they use to convey information. We have obvious candidates such as LEDs, and LCDs, the requirements of wearability such as flexibility also bring up a number of unusual technologies such as electrochromic and thermochromic displays.
+
+Body-worn displays can be applied directly onto the skin, into accessories, and into clothing. This choice influences who’s the target audience, and what kind of technology is feasible. For example, in a Handbag the display doesn’t need to be breathable and as flexible as in clothing.  
+
+Further, temporal characteristics are the refresh rate of the display which we fit into the three categories low, medium, and high, and whether the display content is persistent, even if the power supply is cut, or if it vanishes after a short time. 
+
+The display resolution determines how certain information can be communicated which we placed in five categories:  single light elements, full-color light elements, elements arranged in an array, character displays, and full graphical displays. 
+
+Finally, we looked at the target audience for the display content. Is it intended for the wearers themselves, is it visible for others but in order to understand the meaning a certain mapping has to be known, or is the display designed to show information to others.  
+
+The classification results are accessible through an interactive tool. It shows roughly where the different projects are placed on the body, the projects can be filtered by the different dimensions, and all details are available on the right-hand side. As you can see, there are quite a number of projects in the list. Both the design space and the underlying data are open source, meaning that you can use, discuss, and contribute through the means of github. 
+
+We envision this design space to be a helpful tool for practitioners and researchers to find existing examples for specific use cases they can build upon. 
+We also see a potential to simulate proxies for the different categories of our design space in virtual environments aiming to evaluate the feasibility of a wearable display in a specific context.
+From our survey, we drew inspiration for some future directions. The cultural diversity of clothing is not reflected in the wearable domain, for example. 
+We would also like to support developers in making their applications adapt automatically to the wearable display at hand, and provide more detailed information on the wearable to enable precise simulations. 
+Finally, we believe that the number of displays on the body will increase, so how do we address this from an HCI perspective. 
+
+With this, I’d like to thank you for your attention and hope you enjoy exploring the design space. 

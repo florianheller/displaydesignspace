@@ -12,12 +12,12 @@
 			:id="'filter-'+index"
 			v-bind:class="{ active: isFilterActive(filter) }"
 		>
-		<legend>{{filter.key | capitalize }}</legend>
+		<legend>{{capitalize(filter.key)}}</legend>
 			<input :id="'filter-'+index+'-enable'" type="checkbox" :value="index" v-model="activeFilters">
 			<ul	class="segmented-control">
 				<li v-for="(value, vindex) in filter.values" :key="vindex" class="segmented-control__item">
 					<input :id="index+vindex+value" v-bind:type="filter.multipleSelection ?  'checkbox' : 'radio'"  :value="value" v-model="filter.filterValues" class="segmented-control__input">
-					<label class="segmented-control__label" :for="index+vindex+value">{{value | capitalize}}</label>
+					<label class="segmented-control__label" :for="index+vindex+value">{{capitalize(value)}}</label>
 				</li>
 			</ul>
 <!-- 			<div>{{subFiltersForFilter(filter)}}</div> -->
@@ -30,7 +30,7 @@
 	:key="index"
 	:item="entry"
 	class="user"
-	v-on:click="$root.$emit('did-select-item',entry);"
+	@click="selectEntry(entry)"
 	>
 		<h2 class="title">{{ entry.name }}</h2>
 		<span class="language"><strong>{{ entry.title }}</strong></span>
@@ -39,174 +39,172 @@
 </div>
 </template>
 
-<script>
-	// The URL with the data to be shown and filtered
-	// Will be fetched asynchronously which might fail (CORB)
-	// Place the file in the public directory of your Vue.js project to be served locally
-	const apiURL = "./data/data.json";
+<script setup>
+import { ref, reactive, computed, watch } from 'vue'
+import { bus } from '../bus'
+import { capitalize } from '../filters'
 
-	/* A filter has the following structure:
-	 * filter {
-		key: String, 		// The field in the dataset which will be used to filter
-		values: [],  		// the possible values for this key
-		filterValues: [],	// the  values that are allowed for this key.
-		multipleSelection: bool, // if multiple values are allowed, these will be connected through OR
-	 }
-	 */
+// The URL with the data to be shown and filtered
+// Will be fetched asynchronously which might fail (CORB)
+// Place the file in the public directory of your Vue.js project to be served locally
+const apiURL = "./data/data.json";
 
-	const wearableFilters = [
-		{
-		'key': 'location',
-		'values': ["body", "head", "torso", "waist", "legs", "foot", "hand", "arm", "wrist"],
-		'filterValues': [],
-		'multipleSelection': true,
-		},
-		{
-		'key': 'type',
-		'values': ["Accessories", "Clothing", "Skin & Body"],
-		'filterValues': [],
-		'multipleSelection': false,
-		'subfilters': [] // Subfilters only work with multipleSelection: false
-		},
-		{
-		'key': 'audience',
-		'values': ["Public", "Intermediate", "Private"],
-		'filterValues': [],
-		'multipleSelection': true,
-		},
-		{
-		'key': 'infodensity',
-		'values': ["1", "2", "3", "4", "5"],
-		'filterValues': [],
-		'multipleSelection': true,
-		},
-		{
-		'key': 'refreshrate',
-		'values': ["low", "medium", "high"],
-		'filterValues': [],
-		'multipleSelection': true,
-		},
-		{
-		'key': 'persistence',
-		'values': ["ephemeral", "persistent"],
-		'filterValues': [],
-		'multipleSelection': true,
-		},
-		{
-		'key': 'technology', 
-		'values': ["LCD", "Projection", "LED", "Electrophoretic", "Electroluminescent", "Biochemical", "Electrochromic", "OLED", "Thermochromic", "CRT"],
-		'filterValues': [],
-		'multipleSelection': true,
+/* A filter has the following structure:
+ * filter {
+ 	key: String, 		// The field in the dataset which will be used to filter
+ 	values: [],  		// the possible values for this key
+ 	filterValues: [],	// the  values that are allowed for this key.
+ 	multipleSelection: bool, // if multiple values are allowed, these will be connected through OR
+  }
+  */
+
+const wearableFilters = [
+	{
+	'key': 'location',
+	'values': ["body", "head", "torso", "waist", "legs", "foot", "hand", "arm", "wrist"],
+	'filterValues': [],
+	'multipleSelection': true,
+	},
+	{
+	'key': 'type',
+	'values': ["Accessories", "Clothing", "Skin & Body"],
+	'filterValues': [],
+	'multipleSelection': false,
+	'subfilters': [] // Subfilters only work with multipleSelection: false
+	},
+	{
+	'key': 'audience',
+	'values': ["Public", "Intermediate", "Private"],
+	'filterValues': [],
+	'multipleSelection': true,
+	},
+	{
+	'key': 'infodensity',
+	'values': ["1", "2", "3", "4", "5"],
+	'filterValues': [],
+	'multipleSelection': true,
+	},
+	{
+	'key': 'refreshrate',
+	'values': ["low", "medium", "high"],
+	'filterValues': [],
+	'multipleSelection': true,
+	},
+	{
+	'key': 'persistence',
+	'values': ["ephemeral", "persistent"],
+	'filterValues': [],
+	'multipleSelection': true,
+	},
+	{
+	'key': 'technology',
+	'values': ["LCD", "Projection", "LED", "Electrophoretic", "Electroluminescent", "Biochemical", "Electrochromic", "OLED", "Thermochromic", "CRT"],
+	'filterValues': [],
+	'multipleSelection': true,
+	}
+]; //End WearableFilters
+
+const subFilters = [
+{
+	'parent': 'type',
+	'parentValue': 'Accessories',
+	'key': 'subtype',
+	'values': ["Eyewear", "Headwear", "Chains & Necklaces", "Watches & Bracelets", "Shoes", "Bags", "Belts & Straps"],
+	'filterValues': [],
+	'multipleSelection': false
+},
+{
+	'parent': 'type',
+	'parentValue': 'Clothing',
+	'key': 'subtype',
+	'values': ["Shirts & Tops", "Jackets & Suits", "Notions", "Pants & Skirts", "Dresses", "Underwear"],
+	'filterValues': [],
+	'multipleSelection': false
+},
+{
+	'parent': 'type',
+	'parentValue': 'Skin & Body',
+	'key': 'subtype',
+	'values': ["Skin", "Hair", "Face & Neck", "Arms", "Hands & Fingers", "Legs"],
+	'filterValues': [],
+	'multipleSelection': false
+}];
+
+// Alternative check https://gist.github.com/jherax/f11d669ba286f21b7a2dcff69621eb72
+// Based on https://stackoverflow.com/questions/44590352/filter-by-multiple-keys-and-values-javascript
+const useConditions = search => a => Object.keys(search).every(
+	k => a[k] === search[k] ||
+	Array.isArray(search[k]) && search[k].includes(a[k]) ||
+	Array.isArray(search[k]) && Array.isArray(a[k]) && search[k].some(r => a[k].includes(r)) ||
+	typeof search[k] === 'object' && +search[k].min <= a[k] &&  a[k] <= +search[k].max ||
+	typeof search[k] === 'function' && search[k](a[k])
+	);
+
+const emit = defineEmits(['update:modelValue'])
+
+const filters = reactive(wearableFilters);	// The list of all possible filters, will be used later when the user can dynamically create a filter set
+const activeFilters = ref([]);  // The active filters
+const data = ref([]);		// The data this component works on
+
+fetch(apiURL)
+.then(res => res.json())
+.then(res => (data.value = res, bus.emit('data-is-loaded', res)))
+.catch(error => console.log(error));
+
+bus.emit('body-filter', filters[0]);
+
+bus.on('body-area-selected', (a) => {
+	// Get the ID of the area filter
+	let filter = filters.find(element => element.key == 'location');	//  Just make sure we only filter stuff that we know how to handle
+	let area = a; // a is immutable
+	if (area == "left-arm" || area == "right-arm") { // Arms have to be consolidated
+		area = "arm"
+	}
+	if (filter) {
+		// We want to toggle the filtervalues just as with the controls from this component
+		let i = filter['filterValues'].indexOf(area);
+		if (i>0) {
+			filter['filterValues'].splice(i, 1);
 		}
-	]; //End WearableFilters
+		// If we remove the last element, deactivate the filter alltogether
+		else if (i==0) {
+			filter['filterValues'].splice(i, 1);
+			activeFilters.value.splice(filters.indexOf(filter), 1);
+		}
+		else {
+			filter['filterValues'].push(area);
+			activeFilters.value.push(filters.indexOf(filter));
+		}
+	}
+});
 
-	const subFilters = [
-	{
-		'parent': 'type',
-		'parentValue': 'Accessories',
-		'key': 'subtype',
-		'values': ["Eyewear", "Headwear", "Chains & Necklaces", "Watches & Bracelets", "Shoes", "Bags", "Belts & Straps"],
-		'filterValues': [],
-		'multipleSelection': false
-	},
-	{
-		'parent': 'type',
-		'parentValue': 'Clothing',
-		'key': 'subtype',
-		'values': ["Shirts & Tops", "Jackets & Suits", "Notions", "Pants & Skirts", "Dresses", "Underwear"],
-		'filterValues': [],
-		'multipleSelection': false
-	},
-	{
-		'parent': 'type',
-		'parentValue': 'Skin & Body',
-		'key': 'subtype',
-		'values': ["Skin", "Hair", "Face & Neck", "Arms", "Hands & Fingers", "Legs"],
-		'filterValues': [],
-		'multipleSelection': false
-	}];
-	// Alternative check https://gist.github.com/jherax/f11d669ba286f21b7a2dcff69621eb72
-	// Based on https://stackoverflow.com/questions/44590352/filter-by-multiple-keys-and-values-javascript
-	const useConditions = search => a => Object.keys(search).every(
-		k => a[k] === search[k] ||
-		Array.isArray(search[k]) && search[k].includes(a[k]) ||
-		Array.isArray(search[k]) && Array.isArray(a[k]) && search[k].some(r => a[k].includes(r)) ||
-		typeof search[k] === 'object' && +search[k].min <= a[k] &&  a[k] <= +search[k].max ||
-		typeof search[k] === 'function' && search[k](a[k])
-		);
+// Reserved for the planned sub-filter feature (see the commented-out usage in the template)
+// eslint-disable-next-line no-unused-vars
+const subFiltersForFilter = (filter) => {
+	return subFilters.filter( f => f.parent == filter.key && filter.filterValues.length > 0 && f.parentValue == filter.filterValues)
+}
 
-	export default {
-		name: "DataFilter",
-		data: function() {
-			return {
-				filters: wearableFilters,		// The list of all possible filters, will be used later when the user can dynamically create a filter set
-				activeFilters: [],  // The active filters
-				data: []			// The data this component works on
-			};
-		},
-		created() {
-			fetch(apiURL)
-			.then(res => res.json())
-			.then(res => (this.data = res, this.$root.$emit('data-is-loaded', this.data)))
-			// eslint-disable-next-line no-console
-			.catch(error => console.log(error));
-		},
-		mounted() {
-			this.$root.$emit('body-filter', wearableFilters[0]);
+const selectEntry = (entry) => {
+	bus.emit('did-select-item', entry)
+}
 
-			this.$root.$on('body-area-selected', (a) => {
-				// Get the ID of the area filter
-				let filter = this.filters.find(element => element.key == 'location');	//  Just make sure we only filter stuff that we know how to handle
-				let area = a; // a is immutable
-				if (area == "left-arm" || area == "right-arm") { // Arms have to be consolidated
-					area = "arm"
-				}
-				if (filter) {
-					// We want to toggle the filtervalues just as with the controls from this component
-					let i = filter['filterValues'].indexOf(area);
-					if (i>0) {
-						filter['filterValues'].splice(i, 1);
-					}
-					// If we remove the last element, deactivate the filter alltogether
-					else if (i==0) {
-						filter['filterValues'].splice(i, 1);
-						this.activeFilters.splice(this.filters.indexOf(filter), 1);
-					}
-					else {
-						filter['filterValues'].push(area);
-						this.activeFilters.push(this.filters.indexOf(filter));
-					}
-				}
-			});
+const isFilterActive = (filter) => {
+	return activeFilters.value.includes(filters.indexOf(filter));
+}
 
-		},
-		watch: {
-			filteredData: {
-				handler: function (value) {
-					this.$emit("input", value);
-				},
-				immediate: true
-			}
-		},
-		methods: {
-			subFiltersForFilter(filter) {
-				return subFilters.filter( f => f.parent == filter.key && filter.filterValues.length > 0 && f.parentValue == filter.filterValues)
-			},
-			isFilterActive: function(filter) {
-				return this.activeFilters.includes(this.filters.indexOf(filter));
-			},
-		},
-		computed: {
-			filteredData: function () {
-				// Collect all filterkeys, and their possible values
-				let filterList = {};
-				for (let index of this.activeFilters) {
-					filterList[this.filters[index]['key']] = this.filters[index]['filterValues'];
-				}
-				return this.data.filter(useConditions(filterList));
-			},
-		},
-	};
+const filteredData = computed(() => {
+	// Collect all filterkeys, and their possible values
+	let filterList = {};
+	for (let index of activeFilters.value) {
+		filterList[filters[index]['key']] = filters[index]['filterValues'];
+	}
+	return data.value.filter(useConditions(filterList));
+});
+
+// v-model support (Vue 3 uses modelValue / update:modelValue instead of "input")
+watch(filteredData, (value) => {
+	emit("update:modelValue", value);
+}, { immediate: true });
 </script>
 
 <style scoped>

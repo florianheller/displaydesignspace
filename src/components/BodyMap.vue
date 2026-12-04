@@ -11,7 +11,7 @@
 							cy="0"
 							:style="getPositionForTypeAndItem('body',index,dataForBodyArea('body').length)"
 							:id="item.name"
-							v-on:click="$root.$emit('did-select-item',item)"
+							@click="selectItem(item)"
 							class="bodyItemSelector"
 							:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 						/>
@@ -26,7 +26,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('head',index,dataForBodyArea('head').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -41,7 +41,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('torso',index,dataForBodyArea('torso').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -57,7 +57,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('arm',index,dataForBodyArea('arm').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -69,7 +69,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('wrist',index,dataForBodyArea('wrist').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -81,7 +81,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('hand',index,dataForBodyArea('hand').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -103,7 +103,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('waist',index,dataForBodyArea('waist').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -121,7 +121,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('legs',index,dataForBodyArea('legs').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -139,7 +139,7 @@
 						cy="0"
 						:style="getPositionForTypeAndItem('foot',index,dataForBodyArea('foot').length)"
 						:id="item.name"
-						v-on:click="$root.$emit('did-select-item',item)"
+						@click="selectItem(item)"
 						class="bodyItemSelector"
 						:class="{selected: filteredData.find(({name}) => name === item.name) != undefined, selectedItem: isSelectedItem(item.name)}"
 					/>
@@ -158,64 +158,70 @@
 </template>
 
 <script>
-module.exports = {
+import { reactive, ref } from 'vue'
+import { bus } from '../bus'
+
+export default {
 	name: "BodyMap",
 	props: ["filteredData"],
-	data: function() {
-		return {
-			selected: '',
-			bodyRegions: ['head', 'waist', 'torso', 'feet', 'legs', ''],
-			selectedItem: {},
-			data: [],
-			dataFilter: { //Dummy, will be replaced with a binding to the real filter from DataFilter.vue
-				'key': '',
-				'values': [],
-				'filterValues': [], 
-				'multipleSelection': true,
-				},
-		};
-	},
-	mounted() {
-		this.$root.$once('data-is-loaded', (d) => {
-			this.data = d;
-			// eslint-disable-next-line no-console
-			// console.log("got data");
-		});
-		this.$root.$on('body-filter', (item) => {
-			this.dataFilter = item;
-		});
-		this.$root.$on('did-select-item', (item) => {
-			this.selectedItem = item;
-		});
-	},
-	methods: {
-		changeBodySelection: function(area) {
-			this.selected = area;
-			this.$root.$emit('body-area-selected', area);
-		},
-		dataForBodyArea: function(area) {
-			return this.data.filter(element => ((element.location == area) || (Array.isArray(element.location) && element.location.includes(area)))); 
-		},
-		getPositionForTypeAndItem: function (type, index, number) {
+	setup() {
+		// Dummy, will be replaced with a binding to the real filter from DataFilter.vue
+		const dataFilter = reactive({
+			'key': '',
+			'values': [],
+			'filterValues': [],
+			'multipleSelection': true,
+		})
+		const selected = ref('')
+		const selectedItem = ref({})
+		const data = ref([])
+
+		bus.on('data-is-loaded', (d) => {
+			data.value = d
+		})
+		bus.on('body-filter', (item) => {
+			Object.assign(dataFilter, item)
+		})
+		bus.on('did-select-item', (item) => {
+			selectedItem.value = item
+		})
+
+		const changeBodySelection = (area) => {
+			selected.value = area
+			bus.emit('body-area-selected', area)
+		}
+		const selectItem = (item) => {
+			bus.emit('did-select-item', item)
+		}
+		const dataForBodyArea = (area) => {
+			return data.value.filter(element => ((element.location == area) || (Array.isArray(element.location) && element.location.includes(area))))
+		}
+		const getPositionForTypeAndItem = (type, index, number) => {
 			// Get the path along which the items should be distributed
-			let path = this.$refs[type];
-			let itemSeparation = path.getTotalLength() / number;
-			let position = path.getPointAtLength(itemSeparation*index);
-			return { transform: 'translate(' + position.x + 'px,'+ position.y +'px)' }
-		},
-		isSelected: function (area) {
-			return this.selected === area;
-		},
-		isSelectedItem: function (itemName) {
-			return itemName === this.selectedItem.name;
+			const path = document.getElementById(type + '-path')
+			if (!path || number === 0) return { transform: 'translate(0px,0px)' }
+			const itemSeparation = path.getTotalLength() / number
+			const position = path.getPointAtLength(itemSeparation * index)
+			return { transform: 'translate(' + position.x + 'px,' + position.y + 'px)' }
 		}
-	},
-	computed: {
-		style () {
-			return { transform: 'translate(' + this.getRndInteger(-10,40) + 'px,' + this.getRndInteger(-20,40) +'px)'}
+		const isSelected = (area) => selected.value === area
+		const isSelectedItem = (itemName) => itemName === selectedItem.value.name
+
+		return {
+			bodyRegions: ['head', 'waist', 'torso', 'feet', 'legs', ''],
+			data,
+			dataFilter,
+			selected,
+			selectedItem,
+			changeBodySelection,
+			selectItem,
+			dataForBodyArea,
+			getPositionForTypeAndItem,
+			isSelected,
+			isSelectedItem,
 		}
-  }
-};
+	}
+}
 </script>
 
 <style scoped>

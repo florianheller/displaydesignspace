@@ -1,14 +1,14 @@
 <template>
 	<div id="itemDisplay">
-		<h1 class="itemTitle">{{this.item.title}}</h1>
-		<ul v-for="(author,index) in item.authors" 
+		<h1 class="itemTitle">{{item.title}}</h1>
+		<ul v-for="(author,index) in item.authors"
 			:key="index"
 			id="authorList">
-			<li class="author">{{author}}</li> 
+			<li class="author">{{author}}</li>
 		</ul>
 		<figure v-if="item.imageURL">
 			<a :href="imageUrlForItem(item)">
-			<img 
+			<img
 			:src="item.imageURL"
 			:key="item.name"
 			id="thumbnail" >
@@ -30,61 +30,61 @@
 			</tr>
 			<tr>
 				<td class="detail">Location</td>
-				<td>{{item.location.toString() | capitalize}}</td>
+				<td>{{capitalize(item.location && item.location.toString())}}</td>
 			</tr>
 			<tr>
 				<td class="detail">Type</td>
-				<td>{{item.type.toString() | capitalize}}</td>
+				<td>{{capitalize(item.type && item.type.toString())}}</td>
 			</tr>
 			<tr>
 				<td class="detail">Subtype</td>
-				<td>{{item.subtype.toString() | capitalize}}</td>
+				<td>{{capitalize(item.subtype && item.subtype.toString())}}</td>
 			</tr>
 			<tr>
 				<td class="detail">Audience</td>
-				<td>{{item.audience.toString() | capitalize}}</td>
+				<td>{{capitalize(item.audience && item.audience.toString())}}</td>
 			</tr>
 			<tr>
 				<td class="detail">Information Density</td>
-				<td>{{item.infodensity.toString() | capitalize }}</td>
+				<td>{{capitalize(item.infodensity && item.infodensity.toString())}}</td>
 			</tr>
 			<tr>
 				<td class="detail">Refresh Rate</td>
-				<td>{{item.refreshrate.toString() | capitalize}}</td>
+				<td>{{capitalize(item.refreshrate && item.refreshrate.toString())}}</td>
 			</tr>
 			<tr>
 				<td class="detail">Persistence</td>
-				<td>{{item.persistence.toString() | capitalize}}</td>
+				<td>{{capitalize(item.persistence && item.persistence.toString())}}</td>
 			</tr>
 			<tr v-if="item.technology">
 				<td class="detail" >Technology</td>
-				<td>{{item.technology.toString() | capitalize}}</td>
+				<td>{{capitalize(item.technology.toString())}}</td>
 			</tr>
 		</table>
 	</div>
 </template>
 
 <script>
-	export default {
+import { ref } from 'vue'
+import { bus } from '../bus'
+import { capitalize } from '../filters'
+
+export default {
 	name: "ItemDisplay",
-	data: function() {
-		return {
-			item: {}
-		};
-	},
-	mounted() {
-		this.$root.$on('did-select-item', (i) => { this.item = i; 
-		});
-	},
-	methods: {
-		imageSourceForItem: function(item) {
-			return  (item.imageSourceTitle) ? item.imageSourceTitle : item.url
-		},
-		imageUrlForItem: function(item) {
-			return  (item.imageSource) ? item.imageSource : item.url
+	setup() {
+		const item = ref({})
+		bus.on('did-select-item', (i) => {
+			item.value = i
+		})
+		const imageSourceForItem = (i) => {
+			return (i.imageSourceTitle) ? i.imageSourceTitle : i.url
 		}
+		const imageUrlForItem = (i) => {
+			return (i.imageSource) ? i.imageSource : i.url
+		}
+		return { item, imageSourceForItem, imageUrlForItem, capitalize }
 	}
-	}; //End export
+};
 </script>
 
 

@@ -1,36 +1,35 @@
 <template>
   <div id="app">
     <div id="header"><a href="license.html">License</a></div>
-    <BodyMap v-on:body-area-selected="onBodyAreaSelected($event)" :filteredData="filteredData"></BodyMap>
+    <BodyMap :filtered-data="filteredData"></BodyMap>
     <DataFilter v-model="filteredData"></DataFilter>
     <ItemDisplay></ItemDisplay>
     <div id="footer">
-      <img src="icons/Aalto.svg" height="35" class="logo" /><br/>
-      <img src="icons/UHasselt.svg" height="35" class="logo" />
-      <img src="icons/FM.svg" height="35" class="logo" /> 
+      <img src="/icons/Aalto.svg" height="35" class="logo" /><br/>
+      <img src="/icons/UHasselt.svg" height="35" class="logo" />
+      <img src="/icons/FM.svg" height="35" class="logo" />
     </div>
   </div>
 </template>
 
 <script>
-  import BodyMap from './components/BodyMap.vue'
-  import DataFilter from './components/DataFilter.vue'
-  import ItemDisplay from './components/ItemDisplay.vue'
+import { ref } from 'vue'
+import BodyMap from './components/BodyMap.vue'
+import DataFilter from './components/DataFilter.vue'
+import ItemDisplay from './components/ItemDisplay.vue'
 
-
-  export default {
-    name: "DesignSpaceApp",
-    components: {
-      BodyMap: BodyMap,
-      DataFilter: DataFilter,
-      ItemDisplay: ItemDisplay
-    },
-    data: function()  {
-      return {
-        filteredData: []
-      }
-    }
-  };
+export default {
+  name: "DesignSpaceApp",
+  components: {
+    BodyMap: BodyMap,
+    DataFilter: DataFilter,
+    ItemDisplay: ItemDisplay
+  },
+  setup() {
+    const filteredData = ref([])
+    return { filteredData }
+  }
+};
 </script>
 
 <style>
